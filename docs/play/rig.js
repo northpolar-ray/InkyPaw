@@ -1,6 +1,8 @@
-// InkyPaw • Orthographic character, with a single contour around the rig.
+// InkyPaw • A shared orthographic rig for both black cats.
 // Local coordinates: x across the shoulders, y up, z towards the nose.
 // Feet are targets. The knees, head and tail are resolved before projection.
+import { drawLumi, earPoint } from './lumi.js?v=3';
+
 const { sin, cos, atan2, PI, abs, min, max, sqrt, hypot } = Math,
   TAU = PI * 2;
 const sat = (x) => max(0, min(x, 1)),
@@ -466,6 +468,7 @@ const elev = 0.38,
   ce = cos(elev),
   se = sin(elev);
 function solve(p, opt) {
+  const lumi = opt.cat !== 'ink';
   const yaw = (opt.yaw || 0) + p.turn,
     cs = cos(yaw),
     sn = sin(yaw);
@@ -514,13 +517,19 @@ function solve(p, opt) {
   const hc = project(p.skull),
     hip = project(p.hip),
     chest = project(p.shoulder);
+  if (lumi) {
+    // Change the length about the hip, preserving the arc of every joint.
+    const length = 0.71 + 0.34 * p.sit;
+    for (const joint of tail)
+      for (let j = 0; j < 3; j++) joint[j] = mix(hip[j], joint[j], length);
+  }
   const axis = project([p.skull[0], p.skull[1] + 10, p.skull[2]]);
   let theta = atan2(axis[0] - hc[0], hc[1] - axis[1]) + p.tilt;
   const faceYaw = yaw + p.look - 0.24 * sin(yaw * 2) * p.sit + (opt.headTurn || 0);
   const head = hc;
   const reach = cos(faceYaw),
     profile = sin(faceYaw),
-    width = sqrt(24 ** 2 * reach ** 2 + 17.5 ** 2 * profile ** 2);
+    width = lumi ? hypot(31.1 * reach, 28.3 * profile) : hypot(24 * reach, 17.5 * profile);
   function headLocal(x, y, z = 0) {
     return [
       head[0] + x * cos(theta) - y * sin(theta),
@@ -529,6 +538,13 @@ function solve(p, opt) {
     ];
   }
   const ears = [-1, 1].map((s) => {
+    if (lumi) {
+      const bone = (x, y, z) => {
+        const [u, v] = earPoint({ reach, profile }, p, s, x, y, z);
+        return headLocal(u, v, -s * 18 * profile);
+      };
+      return [bone(22, -6, 11), bone(27, -17, 15), bone(33, -27, 21)];
+    }
     let xf = reach * s * 14 - profile * 2;
     const rise = 32.5 + (s === 1 ? 1.4 : 0) - s * profile * 4 - 4 * p.ear;
     let top = reach * s * (15 + 5 * p.ear) - profile * (4 + p.ear * 6);
@@ -786,16 +802,8 @@ function accents(c, s, p, opt) {
   }
 }
 
-export function draw(c, opt) {
-  const p = opt.pose;
-  const s = solve(p, opt),
-    fur = '#0d0c0e';
-  c.save();
-  c.translate(opt.x, opt.y);
-  c.scale(opt.scale, opt.scale);
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  shadows(c, s, p);
+function drawInk(c, s, p) {
+  const fur = '#0d0c0e';
   const outline = silhouette(s, p);
   c.strokeStyle = '#fffefa';
   c.lineWidth = 5.4;
@@ -807,6 +815,19 @@ export function draw(c, opt) {
   markings(c, s, p, fur);
   face(c, s, p);
   c.restore();
+}
+
+export function draw(c, opt) {
+  const p = opt.pose;
+  const s = solve(p, opt);
+  c.save();
+  c.translate(opt.x, opt.y);
+  c.scale(opt.scale, opt.scale);
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  shadows(c, s, p);
+  if (opt.cat === 'ink') drawInk(c, s, p);
+  else drawLumi(c, s, p);
   accents(c, s, p, opt);
   c.restore();
   return s;

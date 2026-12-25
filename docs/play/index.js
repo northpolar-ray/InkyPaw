@@ -1,6 +1,6 @@
 // The demo owns only this canvas and the small, movable hit target for the yarn.
-import { blend, draw, duration, sample } from './rig.js?v=2';
-import { makeToy } from './yarn.js?v=2';
+import { blend, draw, duration, sample } from './rig.js?v=3';
+import { makeToy } from './yarn.js?v=3';
 
 const { exp, min, max, hypot, atan2, sin, cos, abs, PI } = Math;
 const clamp = (x, a = 0, b = 1) => max(a, min(b, x));
@@ -59,6 +59,7 @@ function voices(base) {
 }
 
 export function mount(canvas, options = {}) {
+  let appearance = options.cat === 'ink' ? 'ink' : 'lumi';
   const c = canvas.getContext('2d');
   const sound = voices(
     options.audioBase
@@ -449,6 +450,7 @@ export function mount(canvas, options = {}) {
     c.setTransform(unit, 0, 0, unit, 0, 0);
     c.clearRect(0, 0, W, H);
     const s = draw(c, {
+      cat: appearance,
       pose,
       x: cat.x,
       y: cat.y,
@@ -497,7 +499,10 @@ export function mount(canvas, options = {}) {
       const offset = clamp((x - cat.x) / 44, -1, 1);
       x -= offset * 18;
     }
-    x = clamp(x, 44, W - 44);
+    // Let Lumi turn without cropping a cheek or the seated tail on the
+    // right. During play the front paw still reaches the ball at either wall.
+    if (appearance === 'lumi') x = clamp(x, 65, W - (playing ? 65 : 72));
+    else x = clamp(x, 44, W - 44);
     y = clamp(y, playing ? 99 : 101, H - 23);
     const dx = x - cat.x, dy = y - cat.y;
     const gap = hypot(dx, dy);
@@ -616,6 +621,11 @@ export function mount(canvas, options = {}) {
   schedule();
   return {
     act,
+    setCat(id) {
+      if (dead || id === appearance || (id !== 'lumi' && id !== 'ink')) return;
+      appearance = id;
+      if (W) paint();
+    },
     setMuted: sound.setMuted,
     destroy() {
       dead = true;
