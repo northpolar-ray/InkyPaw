@@ -5,8 +5,8 @@
   <key>CFBundleName</key><string>InkyPaw</string>
   <key>CFBundleDisplayName</key><string>InkyPaw</string>
   <key>CFBundleIdentifier</key><string>io.github.northpolar-ray.InkyPaw</string>
-  <key>CFBundleVersion</key><string>1</string>
-  <key>CFBundleShortVersionString</key><string>1.0.0</string>
+  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>1.1.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleExecutable</key><string>InkyPaw</string>
   <key>CFBundleIconFile</key><string>AppIcon.icns</string>

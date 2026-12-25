@@ -13,6 +13,7 @@ internal sealed class Settings
 {
     public int Size { get; set; } = 1;
     public int Color { get; set; }
+    public bool Lumi { get; set; } = true;
     public bool ShowBall { get; set; } = true;
     public bool Gestures { get; set; }
     public bool Calls { get; set; } = true;
@@ -92,7 +93,7 @@ internal sealed class Desktop : Layer
     double last, redrawUntil;
     IntPtr monitor;
     float dpi = 1;
-    public const string Home = "https://northpolar-ray.github.io/InkyPaw/";
+    public const string Home = "https://inkypaw.ragcodes.com/";
 
     public Desktop(bool smoke = false)
     {
@@ -102,7 +103,7 @@ internal sealed class Desktop : Layer
         using var source = typeof(Desktop).Assembly.GetManifestResourceStream("icon.ico");
         using var master = new Icon(source);
         badge = (Icon)master.Clone();
-        tray.Text = Text;
+        UpdateTitle();
         tray.Icon = badge;
         BuildMenu();
         tray.ContextMenuStrip = menu;
@@ -160,6 +161,19 @@ internal sealed class Desktop : Layer
         try { Process.Start(new ProcessStartInfo(Home + anchor) { UseShellExecute = true }); }
         catch (System.ComponentModel.Win32Exception) { MessageBox.Show(Home + anchor, Text); }
     }
+    void UpdateTitle()
+    {
+        Text = tray.Text = prefs.Lumi ? "Lumi · InkyPaw" : "墨团 · InkyPaw";
+    }
+
+    void ChooseCat(bool lumi)
+    {
+        if (prefs.Lumi == lumi) return;
+        prefs.Lumi = lumi;
+        if (!test) prefs.Save();
+        UpdateTitle();
+    }
+
     void BuildMenu()
     {
         ToolStripMenuItem Item(string title, Action action, Func<bool> check = null, ToolStripItemCollection parent = null)
@@ -169,7 +183,9 @@ internal sealed class Desktop : Layer
             if (check != null) menu.Opening += (_, e) => item.Checked = check();
             (parent ?? menu.Items).Add(item); return item;
         }
-        menu.Items.Add(new ToolStripMenuItem("墨团 · InkyPaw") { Enabled = false });
+        menu.Items.Add(new ToolStripMenuItem("InkyPaw") { Enabled = false });
+        Item("Lumi · 圆眼黑猫", () => ChooseCat(true), () => prefs.Lumi);
+        Item("墨团 · 经典黑猫", () => ChooseCat(false), () => !prefs.Lumi);
         menu.Items.Add(new ToolStripSeparator());
         var sizes = Item("黑猫大小", () => { }).DropDownItems;
         var colors = Item("毛线球颜色", () => { }).DropDownItems;
@@ -231,7 +247,7 @@ internal sealed class Desktop : Layer
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.InterpolationMode = InterpolationMode.HighQualityBilinear;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            model.Draw(g, cat.pose, f.time);
+            model.Draw(g, cat.pose, f.time, prefs.Lumi);
         }
         Present(corner, test);
     }
@@ -301,6 +317,55 @@ internal sealed class Desktop : Layer
     }
     void Smoke()
     {
+        var legacy = JsonSerializer.Deserialize<Settings>("{\"Size\":2,\"ShowBall\":false}");
+        if (!legacy.Lumi || legacy.Size != 2 || legacy.ShowBall || !prefs.Lumi)
+            throw new InvalidDataException("Upgrade settings");
+        using var preview = new Bitmap(1200, 720);
+        using (var g = Graphics.FromImage(preview))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Color.FromArgb(246, 244, 240));
+            using var dark = new SolidBrush(Color.FromArgb(38, 38, 47));
+            g.FillRectangle(dark, 0, 240, 1200, 240);
+            for (int i = 0; i < 15; i++)
+            {
+                var pose = i switch
+                {
+                    8 => Moves.Sleep(.5),
+                    9 => Moves.Sit(.8, true),
+                    10 => Moves.Sit(.7, false),
+                    _ => Moves.Idle(.2)
+                };
+                if (i < 8) pose.yaw = -i * Math.PI / 4;
+                if (i == 10) { pose.mouth = .8; pose.happy = 1; }
+                if (i == 11) { pose.fl.y = 47; pose.fl.x = 27; pose.fl.z = 32; }
+                if (i == 12) pose.dizzy = 1;
+                if (i == 13) pose.open = .4;
+                var previous = g.Save();
+                g.TranslateTransform(120 + 240 * (i % 5), 188 + 240 * (i / 5));
+                g.ScaleTransform(2, 2);
+                model.Draw(g, pose, .2, prefs.Lumi);
+                g.Restore(previous);
+                if (i == 13) ChooseCat(false);
+            }
+        }
+        int cream = 0, gold = 0;
+        for (int y = 0; y < 240; y++)
+            for (int x = 0; x < 240; x++)
+            {
+                var a = preview.GetPixel(x, y);
+                if (a.R == 255 && a.G == 247 && a.B == 223) cream++;
+                var b = preview.GetPixel(960 + x, 480 + y);
+                if (b.R > 245 && b.G > 180 && b.B < 145) gold++;
+            }
+        if (cream < 500 || gold < 25) throw new InvalidDataException($"Missing irises. Lumi {cream}, classic {gold}");
+        preview.Save("InkyPaw-preview.png", System.Drawing.Imaging.ImageFormat.Png);
+        if (JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(prefs)).Lumi)
+            throw new InvalidDataException("Classic preference not retained");
+        ChooseCat(true);
+        if (!JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(prefs)).Lumi)
+            throw new InvalidDataException("Lumi preference not retained");
+
         var desktop = new Rectangle(0, 0, 1280, 800);
         bool voice = false, roll = false;
         for (int i = 0; i < 160; i++)
@@ -320,6 +385,8 @@ internal sealed class Desktop : Layer
                 scroll = i == 140 ? 120 : 0,
                 demo = ""
             };
+            if (i == 80) ChooseCat(false);
+            if (i == 120) ChooseCat(true);
             Render(f, desktop);
             voice |= cat.voice; roll |= cat.state == "roll";
         }
@@ -353,7 +420,7 @@ internal sealed class Desktop : Layer
             if (i % 12 == 0) DrawToy(1.0 / 120);
         }
         if (hits != 2 || toy.Velocity != Vector2.Zero) throw new InvalidDataException("Toy not caught");
-        File.WriteAllText("InkyPaw-smoke.txt", "PASS: layered rendering, black cat, volume animation, 14 MP3 decodes, roll, yarn and catch.");
+        File.WriteAllText("InkyPaw-smoke.txt", "PASS: layered rendering, Lumi and classic, settings, volume animation, 14 MP3 decodes, roll, yarn and catch.");
     }
 
     [STAThread]

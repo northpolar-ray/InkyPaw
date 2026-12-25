@@ -241,8 +241,21 @@ extension CGContext {
     }
 }
 
+enum CatStyle: String, CaseIterable {
+    case lumi, classic
+
+    var name: String { self == .lumi ? "Lumi" : "墨团" }
+    var title: String { self == .lumi ? "Lumi · 圆眼黑猫" : "墨团 · 经典黑猫" }
+
+    static func selected(in defaults: UserDefaults) -> CatStyle {
+        defaults.string(forKey: "catStyle").flatMap(CatStyle.init(rawValue:)) ?? .lumi
+    }
+
+    func save(in defaults: UserDefaults) { defaults.set(rawValue, forKey: "catStyle") }
+}
+
 final class CatRenderer {
-    let skin = Skin()
+    private lazy var skin = Skin()
     private let shadeGradient = CGGradient(
         colorSpace: CGColorSpaceCreateDeviceGray(),
         colorComponents: [0, 1, 0, 0], locations: [0, 1], count: 2)!
@@ -262,12 +275,17 @@ final class CatRenderer {
 
     func draw(
         _ context: CGContext, pose p: Pose, skeleton s: Skeleton,
-        bones: Bool, loud: Double
+        style: CatStyle, bones: Bool, loud: Double, focus: CGPoint? = nil
     ) {
         let c = context
         c.saveGState()
+        defer { c.restoreGState() }
         c.setLineJoin(.round)
         c.setLineCap(.round)
+        if style == .lumi {
+            drawLumi(c, pose: p, skeleton: s, bones: bones, loud: loud, focus: focus)
+            return
+        }
         shadows(c, s, p)
         let silhouette = skin.outline(s, p)
         let fur = 0x060606
@@ -285,7 +303,6 @@ final class CatRenderer {
         c.restoreGState()
         accents(c, s, p, clamp01(loud))
         if bones { joints(c, s) }
-        c.restoreGState()
     }
 
     func shadows(_ c: CGContext, _ s: Skeleton, _ p: Pose) {

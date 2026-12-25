@@ -37,7 +37,7 @@ internal class Layer : Form
         AutoScaleMode = AutoScaleMode.None;
         TopMost = true;
         Size = new Size(1, 1);
-        Text = "墨团 · InkyPaw";
+        Text = "InkyPaw";
     }
     protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams

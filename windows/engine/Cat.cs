@@ -220,12 +220,13 @@ internal sealed partial class Cat : IDisposable
         Oval(head, face, 20.8 * headSize, 16 * headSize, 17.2 * headSize, Skull);
         Ears(-1); Ears(1);
     }
-    public void Draw(Graphics g, Posture pose, double clock)
+    public void Draw(Graphics g, Posture pose, double clock, bool lumi)
     {
         p = pose;
         beat = clock;
-        Clear();
         Solve();
+        if (lumi) { DrawLumi(g); return; }
+        Clear();
         Palette();
         Build();
         Shadow(g);

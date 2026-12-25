@@ -82,6 +82,21 @@ enum LiveProbe {
             check(
                 tray.menu.item(withTitle: "官网与使用说明") != nil && tray.menu.item(withTitle: "请喝咖啡") != nil,
                 "website links")
+            if let cats = tray.menu.item(withTitle: "切换猫咪")?.submenu {
+                check(cats.items.map(\.title) == CatStyle.allCases.map(\.title), "cat picker")
+                for style in [CatStyle.classic, .lumi] {
+                    let index = cats.indexOfItem(withTitle: style.title)
+                    guard index >= 0 else { continue }
+                    cats.performActionForItem(at: index)
+                    check(
+                        d.style == style && tray.header.style == style
+                            && CatStyle.selected(in: .standard) == style
+                            && cats.items.filter { $0.state == .on }.map(\.title) == [style.title],
+                        "selection, header and saved cat " + style.name)
+                }
+            } else {
+                check(false, "missing cat picker")
+            }
             if let folder = Bundle.main.resourceURL?.appendingPathComponent("audio"),
                 let urls = try? FileManager.default.contentsOfDirectory(
                     at: folder, includingPropertiesForKeys: nil)

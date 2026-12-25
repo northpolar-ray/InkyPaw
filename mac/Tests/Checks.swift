@@ -27,7 +27,8 @@ private let clips = [
     "left", "right", "both", "fall", "purr", "stretch", "meow", "roll",
 ]
 
-private func drawChecks(_ renderer: CatRenderer) throws {
+private func drawChecks(_ renderer: CatRenderer, _ style: CatStyle) throws {
+    print(style.title)
     try check(Set(Rig.duration.keys) == Set(clips), "Incomplete action list")
     // Draw past the panel edges so a cut-off bubble still gives its true bounds.
     let side = 512
@@ -53,7 +54,9 @@ private func drawChecks(_ renderer: CatRenderer) throws {
                 "Invalid skeleton for \(clip) frame \(i)")
             c.clear(CGRect(x: -128, y: -192, width: 256, height: 256))
             let begin = DispatchTime.now().uptimeNanoseconds
-            renderer.render(c, frame: frame, bones: i == 19, loud: 1)
+            renderer.render(
+                c, frame: frame, style: style, bones: i == 19, loud: 1,
+                focus: frame.focus(on: CGPoint(x: 42 * sin(yaw), y: -18), scale: 0.82))
             c.flush()
             elapsed.append(Double(DispatchTime.now().uptimeNanoseconds - begin) / 1_000_000)
             var area = 0
@@ -95,6 +98,50 @@ private func drawChecks(_ renderer: CatRenderer) throws {
         String(
             format: "PASS  16 actions × 20 frames = %d @2x, %.3f ms mean / %.3f ms p95 (offscreen)",
             elapsed.count, mean, p95))
+}
+
+private func styles(_ renderer: CatRenderer) throws {
+    let suite = "InkyPaw.Tests." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    try check(CatStyle.selected(in: defaults) == .lumi, "First launch should select Lumi")
+    for style in [CatStyle.classic, .lumi] {
+        style.save(in: defaults)
+        try check(CatStyle.selected(in: defaults) == style, "Forgot selected cat")
+    }
+    let c = try canvas(200, 200)
+    c.translateBy(x: 100, y: 145)
+    c.scaleBy(x: 2, y: 2)
+    let rgba = c.data!.assumingMemoryBound(to: UInt8.self)
+    let origin = CGPoint(x: -300, y: 105)
+    let frame = PetFrame(origin: origin, pose: Pose(), yaw: 0, lag: 0, gaze: 0, clip: "idle")
+    let nap = PetFrame(origin: origin, pose: Rig.sample("sleep", 0), yaw: 0, lag: 0, gaze: 0, clip: "sleep")
+    try check(nap.focus(on: .zero, scale: 1) == nil, "Eyes should rest while sleeping")
+    func pupil(_ dx: Double) throws -> Double {
+        let point = CGPoint(x: origin.x + dx * 0.5, y: origin.y + 19)
+        let focus = frame.focus(on: point, scale: 0.5)
+        try check(focus == CGPoint(x: dx, y: -38), "Bad pointer coordinate conversion")
+        c.clear(CGRect(x: -50, y: -72.5, width: 100, height: 100))
+        renderer.render(c, frame: frame, style: .lumi, bones: false, loud: 0, focus: focus)
+        c.flush()
+        // Measure the centroid of the dark pupil within the light iris.
+        var sum = 0
+        var count = 0
+        for y in 69...74 {
+            for x in 50...93 {
+                let index = (y * 200 + x) * 4
+                if rgba[index] < 30 && rgba[index + 3] > 220 {
+                    sum += x
+                    count += 1
+                }
+            }
+        }
+        try check(count > 0, "Missing pupil")
+        return Double(sum) / Double(count)
+    }
+    let displacement = try pupil(100) - pupil(-100)
+    try check(displacement > 5, "Pupils should follow pointer across both sides of the head")
+    print("PASS  Default, saved cat, target coordinates and gaze")
 }
 
 private func tracking(_ hz: Int) throws {
@@ -204,7 +251,8 @@ private enum Checks {
             print(
                 "PASS  Yarn drag, release, edge bounce, single kick, catch, stationary drop, damping and cancellation"
             )
-            try drawChecks(r)
+            try styles(r)
+            for style in CatStyle.allCases { try drawChecks(r, style) }
         } catch {
             fputs("FAIL  \(error)\n", stderr)
             exit(1)

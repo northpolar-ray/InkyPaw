@@ -1,16 +1,28 @@
 import AppKit
 import QuartzCore
 
+extension PetFrame {
+    // Screen coordinates point up, while the renderer starts at the paws and points down.
+    func focus(on target: CGPoint, scale: Double) -> CGPoint? {
+        guard clip != "sleep" && clip != "lie" else { return nil }
+        return CGPoint(x: (target.x - origin.x) / scale, y: (origin.y - target.y) / scale)
+    }
+}
+
 extension CatRenderer {
-    func render(_ context: CGContext, frame: PetFrame, bones: Bool, loud: Double) {
+    func render(
+        _ context: CGContext, frame: PetFrame, style: CatStyle, bones: Bool, loud: Double, focus: CGPoint?
+    ) {
         let skeleton = Rig.solve(frame.pose, yaw: frame.yaw, tailLag: frame.lag, headTurn: frame.gaze)
-        draw(context, pose: frame.pose, skeleton: skeleton, bones: bones, loud: loud)
+        draw(context, pose: frame.pose, skeleton: skeleton, style: style, bones: bones, loud: loud, focus: focus)
     }
 }
 
 final class PetView: NSView {
     let renderer = CatRenderer()
     var state: PetFrame?
+    var style = CatStyle.selected(in: .standard)
+    var focus: CGPoint?
     var bones = false, loud = 0.5, scale = 0.83
     var drawTest: ((Double) -> Void)?
     override var isFlipped: Bool { true }
@@ -22,7 +34,7 @@ final class PetView: NSView {
         c.saveGState()
         c.translateBy(x: bounds.midX, y: bounds.height - 53 * scale)
         c.scaleBy(x: scale, y: scale)
-        renderer.render(c, frame: state, bones: bones, loud: loud)
+        renderer.render(c, frame: state, style: style, bones: bones, loud: loud, focus: focus)
         c.restoreGState()
         drawTest?(CACurrentMediaTime() - begin)
     }
@@ -53,6 +65,14 @@ final class Desktop: NSObject {
     var frameTest: ((Double, PetFrame) -> Void)?
     var simulatedTarget: ((Double) -> CGPoint)?
     var paused = false { didSet { synchronizeVisibility() } }
+    var style: CatStyle {
+        get { view.style }
+        set {
+            view.style = newValue
+            newValue.save(in: prefs)
+            view.needsDisplay = true
+        }
+    }
     var enabledYarn: Bool {
         get { yarnVisible }
         set {
@@ -389,6 +409,7 @@ final class Desktop: NSObject {
         if screen !== s { link(s) }
         let frame = motion.frame(
             time: t, target: target, region: s.frame, scale: view.scale, pressed: left, toy: toy)
+        view.focus = frame.focus(on: target, scale: view.scale)
         view.state = frame
         let grid = s.backingScaleFactor
         let px = ((frame.origin.x - panel.frame.width * 0.5) * grid).rounded() / grid

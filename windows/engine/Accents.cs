@@ -267,7 +267,7 @@ internal sealed partial class Cat
     }
 
 
-    void Accents(Graphics g)
+    void Accents(Graphics g, bool lumi = false)
     {
         if (p.slapL > .02 && p.slapR > .02) DrawSlap(g, (paws[0] + paws[1]) * .5, Math.Max(p.slapL, p.slapR), true);
         else
@@ -275,7 +275,7 @@ internal sealed partial class Cat
             if (p.slapL > .02) DrawSlap(g, paws[0], p.slapL, false);
             if (p.slapR > .02) DrawSlap(g, paws[1], p.slapR, false);
         }
-        if (p.spinner > .02) DrawSpinner(g, p.spinner);
+        if (!lumi && p.spinner > .02) DrawSpinner(g, p.spinner);
         if (p.snooze > .02) DrawSnooze(g, p.snooze);
         if (p.hearts > .02) DrawHearts(g, p.hearts);
         if (p.stars > .02) DrawStars(g, p.stars);

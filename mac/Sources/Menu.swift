@@ -4,6 +4,9 @@ import ServiceManagement
 // A non-interactive header keeps all controls standard keyboard-accessible menu items.
 final class MenuHeader: NSView {
     let renderer = CatRenderer()
+    var style = CatStyle.lumi {
+        didSet { needsDisplay = true }
+    }
     override var isFlipped: Bool { true }
     override func draw(_ dirtyRect: NSRect) {
         guard let c = NSGraphicsContext.current?.cgContext else { return }
@@ -11,10 +14,10 @@ final class MenuHeader: NSView {
         c.translateBy(x: 36, y: 48)
         c.scaleBy(x: 0.40, y: 0.40)
         let pose = Rig.sample("sit", 0.09)
-        renderer.draw(c, pose: pose, skeleton: Rig.solve(pose, yaw: 0.37), bones: false, loud: 0)
+        renderer.draw(c, pose: pose, skeleton: Rig.solve(pose, yaw: 0.22), style: style, bones: false, loud: 0)
         c.restoreGState()
-        let title = "墨团   InkyPaw" as NSString
-        let tip = "坐下后，轻轻划过猫咪的头顶" as NSString
+        let title = "\(style.name)   InkyPaw" as NSString
+        let tip = (style == .lumi ? "移动鼠标，看看 Lumi 的眼睛" : "坐下后，轻轻划过墨团的头顶") as NSString
         title.draw(
             at: CGPoint(x: 66, y: 10),
             withAttributes: [
@@ -31,7 +34,7 @@ final class Tray: NSObject, NSMenuDelegate {
     let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     let menu = NSMenu()
     let header = MenuHeader(frame: NSRect(x: 0, y: 0, width: 242, height: 59))
-    static let homepage = "https://northpolar-ray.github.io/InkyPaw/"
+    static let homepage = "https://inkypaw.ragcodes.com/"
     private var actions = [Int: () -> Void]()
     private var labels = [String: NSMenuItem]()
     private let sizes = [0.58, 0.82, 1.04, 1.28]
@@ -40,14 +43,33 @@ final class Tray: NSObject, NSMenuDelegate {
     init(_ d: Desktop) {
         desktop = d
         super.init()
-        status.button?.image = NSImage(
-            systemSymbolName: "pawprint.fill", accessibilityDescription: "墨团 · InkyPaw")
-        status.button?.toolTip = "墨团 · InkyPaw"
+        status.button?.image = NSImage(systemSymbolName: "pawprint.fill", accessibilityDescription: "InkyPaw")
         menu.delegate = self
         menu.autoenablesItems = false
         let panel = NSMenuItem()
         panel.view = header
         menu.addItem(panel)
+        submenu("切换猫咪", "cat.fill") { m in
+            for style in CatStyle.allCases {
+                item(style.title, key: style.rawValue, in: m) { [weak self] in
+                    d.style = style
+                    self?.refreshCat()
+                }
+                m.items.last?.image = NSImage(size: NSSize(width: 24, height: 24), flipped: true) {
+                    [renderer = header.renderer] _ in
+                    guard let c = NSGraphicsContext.current?.cgContext else { return false }
+                    let pose = Rig.sample("sit", 0.1)
+                    c.saveGState()
+                    c.translateBy(x: 12, y: 21)
+                    c.scaleBy(x: 0.22, y: 0.22)
+                    renderer.draw(
+                        c, pose: pose, skeleton: Rig.solve(pose, yaw: 0), style: style, bones: false, loud: 0)
+                    c.restoreGState()
+                    return true
+                }
+            }
+        }
+        refreshCat()
         submenu("宠物大小", "arrow.up.left.and.arrow.down.right") { m in
             for (i, size) in sizes.enumerated() {
                 item(["迷你", "标准", "大号", "超大"][i], key: "size" + String(i), in: m) { d.size = size }
@@ -145,8 +167,16 @@ final class Tray: NSObject, NSMenuDelegate {
         }
     }
     @objc private func run(_ item: NSMenuItem) { actions[item.tag]?() }
+    private func refreshCat() {
+        header.style = desktop.style
+        status.button?.toolTip = "\(desktop.style.name) · InkyPaw"
+        for style in CatStyle.allCases {
+            labels[style.rawValue]?.state = desktop.style == style ? .on : .off
+        }
+    }
     func menuWillOpen(_ menu: NSMenu) {
         desktop.menu(true)
+        refreshCat()
         func checked(_ key: String, _ on: Bool) { labels[key]?.state = on ? .on : .off }
         checked("ball", desktop.enabledYarn)
         for dye in WoolColor.allCases { checked("wool" + String(dye.rawValue), desktop.wool == dye) }
