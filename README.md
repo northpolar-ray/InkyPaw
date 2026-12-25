@@ -87,4 +87,16 @@ python3 -m http.server 8733 --bind 127.0.0.1 --directory docs
 - Windows 版的部分动画和透明图层实现改编自 [miniongk/PawCursor](https://github.com/miniongk/PawCursor/tree/f8f630244a4217a7acefa56ddcc7abcc055a9071)，保留[上游 MIT 声明](windows/licenses/PawCursor-MIT.txt)。MP3 解码使用 [NLayer](windows/licenses/NLayer-MIT.txt)。
 - [声音来源与授权](shared/CREDITS.md) · [Figtree 字体许可](docs/assets/OFL.txt)
 
+## 请喝咖啡
+
 如果小猫给你带来了一点好心情，可以通过微信支付或支付宝[请作者喝杯咖啡](https://inkypaw.ragcodes.com/#coffee)。自行部署网站时，请替换或移除收款码及对应入口。
+
+<div align="center">
+<table>
+<tr><th>微信支付</th><th>支付宝</th></tr>
+<tr>
+<td align="center"><a href="docs/assets/wechat.png"><img src="docs/assets/wechat.png" width="192" alt="微信支付"></a></td>
+<td align="center"><a href="docs/assets/alipay.png"><img src="docs/assets/alipay.png" width="192" alt="支付宝"></a></td>
+</tr>
+</table>
+</div>

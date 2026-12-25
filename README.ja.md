@@ -89,4 +89,16 @@ python3 -m http.server 8733 --bind 127.0.0.1 --directory docs
 - Windows 版のアニメーションと透過ウインドウの一部には [miniongk/PawCursor](https://github.com/miniongk/PawCursor/tree/f8f630244a4217a7acefa56ddcc7abcc055a9071) のコードを改変して使用し、[元の MIT ライセンス](windows/licenses/PawCursor-MIT.txt)を同梱しています。MP3 のデコードには [NLayer](windows/licenses/NLayer-MIT.txt) を使用しています。
 - [音源とライセンス](shared/CREDITS.md) · [Figtree のフォントライセンス](docs/assets/OFL.txt)
 
+## コーヒーをおごる
+
 猫との時間を楽しんでいただけたら、WeChat Pay または Alipay で[作者にコーヒーを一杯おごる](https://inkypaw.ragcodes.com/?lang=ja#coffee)ことができます。ご自身でサイトを公開する場合は、支払い用の QR コードとリンクを差し替えるか、削除してください。
+
+<div align="center">
+<table>
+<tr><th>WeChat Pay（微信支付）</th><th>Alipay（支付宝）</th></tr>
+<tr>
+<td align="center"><a href="docs/assets/wechat.png"><img src="docs/assets/wechat.png" width="192" alt="WeChat Pay（微信支付）"></a></td>
+<td align="center"><a href="docs/assets/alipay.png"><img src="docs/assets/alipay.png" width="192" alt="Alipay（支付宝）"></a></td>
+</tr>
+</table>
+</div>

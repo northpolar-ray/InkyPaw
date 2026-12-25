@@ -87,4 +87,16 @@ python3 -m http.server 8733 --bind 127.0.0.1 --directory docs
 - Parts of the Windows animation and overlay code are adapted from [miniongk/PawCursor](https://github.com/miniongk/PawCursor/tree/f8f630244a4217a7acefa56ddcc7abcc055a9071) under its [original MIT License](windows/licenses/PawCursor-MIT.txt). [NLayer](windows/licenses/NLayer-MIT.txt) decodes the MP3 files.
 - [Audio sources and licenses](shared/CREDITS.md) · [Figtree font license](docs/assets/OFL.txt)
 
+## Buy me a coffee
+
 If your cat brightens your day, you can [buy the developer a coffee](https://inkypaw.ragcodes.com/?lang=en#coffee) via WeChat Pay or Alipay. If you host your own copy of the site, replace or remove the payment codes and links.
+
+<div align="center">
+<table>
+<tr><th>WeChat Pay</th><th>Alipay</th></tr>
+<tr>
+<td align="center"><a href="docs/assets/wechat.png"><img src="docs/assets/wechat.png" width="192" alt="WeChat Pay"></a></td>
+<td align="center"><a href="docs/assets/alipay.png"><img src="docs/assets/alipay.png" width="192" alt="Alipay"></a></td>
+</tr>
+</table>
+</div>
