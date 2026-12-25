@@ -320,32 +320,39 @@ const N = 288,
   MID = N / 2,
   field = new Float32Array(N * N),
   edges = new Int32Array(N * N * 2);
+// Adjacent cells share the same edge id. Each mask reads the left column
+// (top, bottom) in its low two bits, and the right column in its high two.
+const topEdge = 0, rightEdge = 3, bottomEdge = 2 * N, leftEdge = 1;
 const links = [
   null,
-  [0, 3],
-  [1, 0],
-  [1, 3],
-  [2, 1],
-  [0, 1, 2, 3],
-  [2, 0],
-  [2, 3],
-  [3, 2],
-  [0, 2],
-  [1, 2, 3, 0],
-  [1, 2],
-  [3, 1],
-  [0, 1],
-  [3, 0],
+  [topEdge, leftEdge],
+  [leftEdge, bottomEdge],
+  [topEdge, bottomEdge],
+  [rightEdge, topEdge],
+  [rightEdge, leftEdge],
+  [rightEdge, bottomEdge, leftEdge, topEdge],
+  [rightEdge, bottomEdge],
+  [bottomEdge, rightEdge],
+  [topEdge, rightEdge, bottomEdge, leftEdge],
+  [leftEdge, rightEdge],
+  [topEdge, rightEdge],
+  [bottomEdge, topEdge],
+  [bottomEdge, leftEdge],
+  [leftEdge, topEdge],
   null,
 ];
-let x0, y0, x1, y1;
+let x0, x1, y0 = 0, y1 = N - 1;
 function begin() {
-  field.fill(-1000);
+  // Clear only rows touched last frame, including the two-pixel margin.
+  field.fill(-1000, y0 * N, (y1 + 1) * N);
   x0 = N;
   y0 = N;
   x1 = y1 = 0;
 }
-function blob([x, y], r, h = r) {
+function blob([x, y], r, h) {
+  stamp(x, y, r, h);
+}
+function stamp(x, y, r, h = r) {
   x += MID;
   y += MID;
   const l = max(1, Math.floor(x - r - 2)),
@@ -364,72 +371,79 @@ function blob([x, y], r, h = r) {
       v = r2 - (j - y) * (j - y) * sy;
     for (let i = l; i <= right; i++) {
       const d = (v - (i - x) * (i - x)) * inv;
-      if (d > field[row + i]) field[row + i] = d;
+      field[row + i] = max(field[row + i], d);
     }
   }
 }
 function tube(a, b, ra, rb = ra) {
   const n = Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) / min(2.6, ra * 0.58, rb * 0.58)) || 1;
-  for (let i = 0; i <= n; i++) blob(point(a, b, i / n), mix(ra, rb, i / n));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    stamp(mix(a[0], b[0], t), mix(a[1], b[1], t), mix(ra, rb, t));
+  }
 }
+
+// Store x,y alternately, with room for two wraparound vertices on each
+// end. Reuse both buffers between contours and across animation frames.
+const active = [];
+let loop = new Float64Array(2048),
+  scratch = new Float64Array(2048);
 function skin() {
-  const list = [],
-    path = new Path2D(),
-    keys = [0, 2, 2 * N, 1];
+  const path = new Path2D();
+  let count = 0;
   for (let y = y0; y < y1; y++) {
     let i = y * N + x0;
+    let mask = ((field[i] > 0) << 2) | ((field[i + N] > 0) << 3);
     for (let x = x0; x < x1; x++, i++) {
-      const mask =
-        (field[i] > 0 ? 1 : 0) +
-        (field[i + 1] > 0 ? 2 : 0) +
-        (field[i + N + 1] > 0 ? 4 : 0) +
-        (field[i + N] > 0 ? 8 : 0);
+      mask = (mask >> 2) | ((field[i + 1] > 0) << 2) | ((field[i + N + 1] > 0) << 3);
       if (mask === 0 || mask === 15) continue;
       const sides = links[mask];
       for (let j = 0; j < sides.length; j += 2) {
-        const a = sides[j],
-          b = sides[j + 1],
-          e = i * 2 + keys[a] + (a === 1);
-        edges[e] = i * 2 + keys[b] + (b === 1);
-        list.push(e);
+        const e = i * 2 + sides[j];
+        edges[e] = i * 2 + sides[j + 1];
+        active[count++] = e;
       }
     }
   }
-  for (let e of list) {
+  if (2 * count + 8 > loop.length) {
+    loop = new Float64Array(max(loop.length * 2, 2 * count + 8));
+    scratch = new Float64Array(loop.length);
+  }
+  for (let start = 0; start < count; start++) {
+    let e = active[start];
     if (!edges[e]) continue;
-    let loop = [];
+    let end = 4;
     while (edges[e]) {
       const i = e >> 1,
         vertical = e & 1,
         f = field[i] / (field[i] - field[i + (vertical ? N : 1)]);
-      loop.push([(i % N) - MID + (vertical ? 0 : f), Math.floor(i / N) - MID + (vertical ? f : 0)]);
+      loop[end++] = (i % N) - MID + (vertical ? 0 : f);
+      loop[end++] = Math.floor(i / N) - MID + (vertical ? f : 0);
       const next = edges[e];
       edges[e] = 0;
       e = next;
     }
-    const m = loop.length;
-    if (m < 8) continue;
-    // Broad corners at shoulders, fine tips on the ears and tail.
+    if (end - 4 < 8 * 2) continue;
+    // Smooth the two coordinates independently. Copy both ends before
+    // each pass so the five-point stencil needs no modulo in the hot loop.
     for (let pass = 0; pass < 3; pass++) {
-      const next = [];
-      for (let i = 0; i < m; i++) {
-        const a = loop[(i + m - 2) % m],
-          b = loop[(i + m - 1) % m],
-          c = loop[i],
-          d = loop[(i + 1) % m],
-          f = loop[(i + 2) % m];
-        next.push([
-          (a[0] + b[0] * 2 + c[0] * 3 + d[0] * 2 + f[0]) / 9,
-          (a[1] + b[1] * 2 + c[1] * 3 + d[1] * 2 + f[1]) / 9,
-        ]);
+      for (let i = 0; i < 4; i++) {
+        loop[i] = loop[end - 4 + i];
+        loop[end + i] = loop[4 + i];
       }
-      loop = next;
+      for (let i = 4; i < end; i++) {
+        scratch[i] = (loop[i - 4] + loop[i - 2] * 2 + loop[i] * 3 + loop[i + 2] * 2 + loop[i + 4]) / 9;
+      }
+      const temp = scratch;
+      scratch = loop;
+      loop = temp;
     }
-    path.moveTo((loop[0][0] + loop[m - 1][0]) / 2, (loop[0][1] + loop[m - 1][1]) / 2);
-    for (let i = 0; i < m; i++) {
-      const a = loop[i],
-        b = loop[(i + 1) % m];
-      path.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    loop[end] = loop[4];
+    loop[end + 1] = loop[5];
+    path.moveTo((loop[4] + loop[end - 2]) / 2, (loop[5] + loop[end - 1]) / 2);
+    for (let i = 4; i < end; i += 2) {
+      const x = loop[i], y = loop[i + 1];
+      path.quadraticCurveTo(x, y, (x + loop[i + 2]) / 2, (y + loop[i + 3]) / 2);
     }
     path.closePath();
   }

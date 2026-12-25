@@ -1,6 +1,6 @@
 // The demo owns only this canvas and the small, movable hit target for the yarn.
-import { blend, draw, duration, sample } from './rig.js';
-import { makeToy } from './yarn.js';
+import { blend, draw, duration, sample } from './rig.js?v=2';
+import { makeToy } from './yarn.js?v=2';
 
 const { exp, min, max, hypot, atan2, sin, cos, abs, PI } = Math;
 const clamp = (x, a = 0, b = 1) => max(a, min(b, x));
@@ -16,6 +16,11 @@ function voices(base) {
   let muted = true,
     variant = 0;
   const active = new Map();
+  const ready = new Map();
+  function prepare(name) {
+    if (!ready.has(name)) ready.set(name, new Audio(new URL(name + '.mp3', base)));
+    return ready.get(name);
+  }
   function stop(id) {
     const sound = active.get(id);
     if (sound) {
@@ -30,13 +35,16 @@ function voices(base) {
     if (muted || document.hidden) return;
     stop(id);
     const name = id === 'meow' ? 'mew-' + (1 + (variant++ % 2)) : id;
-    const sound = new Audio(new URL(name + '.mp3', base));
+    const sound = prepare(name);
+    ready.delete(name);
     sound.volume = id === 'meow' ? 0.66 : 0.42;
     sound.onended = () => {
       if (active.get(id) === sound) active.delete(id);
     };
     active.set(id, sound);
-    sound.play().catch(() => stop(id));
+    sound.play().catch(() => {
+      if (active.get(id) === sound) stop(id);
+    });
   }
   return {
     play,
@@ -45,6 +53,7 @@ function voices(base) {
     setMuted(v) {
       muted = !!v;
       if (muted) clear();
+      else for (const name of ['mew-1', 'mew-2', 'purr', 'roll']) prepare(name);
     },
   };
 }
@@ -97,7 +106,17 @@ export function mount(canvas, options = {}) {
     lag = 0,
     follow = 0,
     cuddle = 0,
-    lookX = 0;
+    lookX = 0,
+    lookY = 0,
+    vx = 0,
+    vy = 0,
+    spin = 0,
+    heading = neutral,
+    gait = 0,
+    holdUntil = 0,
+    strokeSince = 0,
+    strokeLength = 0,
+    pointerTime = 0;
   let clip = 'sit',
     pose = sample('sit', 0),
     before = null,
@@ -122,18 +141,20 @@ export function mount(canvas, options = {}) {
     canvas.dataset.action = name;
     options.onAction?.(name);
   }
+  let toyLeft = 0, toyTop = 0, prevX, prevY;
   function alignButton() {
-    const size = max(46, scale * ballScale * 53);
-    toy.style.width = toy.style.height = size + 'px';
-    const x = canvas.offsetLeft + scale * ball.x - size / 2;
-    const y = canvas.offsetTop + scale * ball.y - size / 2;
+    const x = toyLeft + scale * ball.x;
+    const y = toyTop + scale * ball.y;
+    if (x === prevX && y === prevY) return;
+    prevX = x;
+    prevY = y;
     toy.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
   }
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    const dpr = min(3, window.devicePixelRatio || 1);
+    const dpr = min(2.5, window.devicePixelRatio || 1);
     const oldW = W,
       oldH = H;
     canvas.width = Math.round(w * dpr);
@@ -153,6 +174,10 @@ export function mount(canvas, options = {}) {
         item.y *= H / oldH;
       }
     }
+    const size = max(46, scale * ballScale * 53);
+    toyLeft = canvas.offsetLeft - size / 2;
+    toyTop = canvas.offsetTop - size / 2;
+    toy.style.width = toy.style.height = size + 'px';
     arena = { left: 19, right: W - 19, top: 107, bottom: H - 24 };
     alignButton();
     paint();
@@ -161,8 +186,9 @@ export function mount(canvas, options = {}) {
     const r = canvas.getBoundingClientRect();
     return { x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * H) / r.height };
   }
-  function endAction() {
-    if (action) sound.stop(action.key);
+  function endAction(finished = false) {
+    // Leave short samples time to finish even on a slow initial fetch.
+    if (action && (!finished || action.key === 'purr')) sound.stop(action.key);
     action = null;
     hit = null;
   }
@@ -170,24 +196,28 @@ export function mount(canvas, options = {}) {
     endAction();
     chase = null;
     cuddle = follow = 0;
+    strokeSince = strokeLength = 0;
     if (drag) release(null, true);
     ball.vx = ball.vy = 0;
     sound.clear();
   }
   function swing(key, t) {
     endAction();
+    if (clip === key) {
+      before = pose;
+      epoch = t;
+      transition = 0.12;
+    }
     action = { key, start: t, done: t + duration[key] };
     if (['both', 'left', 'right'].includes(key)) hit = t + 0.335 * duration[key];
     if (['meow', 'roll', 'fall', 'purr'].includes(key)) sound.play(key);
     if (key === 'stretch') sound.play('rub');
   }
   function pursue(t, thrown) {
-    const side = ball.x > W / 2 ? -1 : 1;
     chase = {
       step: thrown ? 'chase' : 'approach',
-      side,
       since: t,
-      facing: thrown ? Math.sign(ball.vx) : Math.sign(ball.x - cat.x),
+      facing: Math.sign(ball.x - cat.x) || (ball.x > W / 2 ? 1 : -1),
     };
     notify('play');
   }
@@ -231,13 +261,14 @@ export function mount(canvas, options = {}) {
     if (chase) {
       const gap = dist(cat, ball),
         age = t - chase.since;
-      if (chase.step === 'approach' && (gap < 60 || age > 1)) {
+      const aligned = abs(turn(chase.facing * 1.14 - yaw)) < 0.6;
+      if (chase.step === 'approach' && ((gap < 57 && aligned) || age > 0.88)) {
         chase.step = 'bat';
-        swing(chase.side > 0 ? 'right' : 'left', t);
+        swing(chase.facing > 0 ? 'right' : 'left', t);
       } else if (
         chase.step === 'chase' &&
         age > 0.28 &&
-        ((hypot(ball.vx, ball.vy) < 96 && gap < 65) || age > 1.2)
+        ((hypot(ball.vx, ball.vy) < 105 && gap < 61 && aligned) || age > 1.2)
       ) {
         chase.step = 'catch';
         swing('both', t);
@@ -247,7 +278,11 @@ export function mount(canvas, options = {}) {
       hit = null;
       sound.play(action.key === 'both' ? 'pats' : 'pat');
       if (chase?.step === 'bat') {
-        ball.vx = chase.side * clamp(W * 1.75, 330, 610);
+        // Kick away from the paw. Close to a wall, let the rebound
+        // carry the ball back across the playing area.
+        const room = chase.facing > 0 ? arena.right - ball.x : ball.x - arena.left;
+        const travel = room < W * 0.32 ? (room * 1.68 + W * 0.23) / 0.68 : room * 0.91;
+        ball.vx = chase.facing * clamp(travel * 3.6, 370, 960);
         ball.vy = (ball.y > H * 0.58 ? -1 : 1) * (batSide > 0 ? 145 : 89);
         batSide *= -1;
         chase.step = 'chase';
@@ -262,9 +297,9 @@ export function mount(canvas, options = {}) {
     }
     if (action && t >= action.done) {
       if (chase?.step === 'caught') chase = null;
-      endAction();
+      if (!chase) holdUntil = t + 0.35;
+      endAction(true);
     }
-    if (drag || chase || ball.vx || ball.vy) alignButton();
     wool.advance(dt, ball.vx / ballScale, ball.vy / ballScale, !!drag, ball.x / ballScale, {
       left: arena.left / ballScale,
       right: arena.right / ballScale,
@@ -299,7 +334,6 @@ export function mount(canvas, options = {}) {
     ball.vy = damp(ball.vy, dy / dt, 34, dt);
     wool.roll(dx / ballScale, dy / ballScale);
     drag.time = t;
-    alignButton();
   }
   function release(e, cancelled) {
     if (!drag || (e && e.pointerId !== drag.id)) return;
@@ -339,15 +373,32 @@ export function mount(canvas, options = {}) {
       t = now();
     if (cursor && dist(cursor, p) < 0.25) return;
     const travel = cursor ? dist(cursor, p) : 0;
+    const interval = t - pointerTime;
+    const near = dist(head, p);
     cursor = p;
-    if (dist(head, p) < 31 && travel < 25 && (pose.sit > 0.45 || cuddle > t)) {
-      if (cuddle < t) sound.play('purr');
-      cuddle = t + 0.95;
-      follow = 0;
-    } else if (t >= cuddle) {
-      target = p;
-      follow = t + 0.9;
+    pointerTime = t;
+    // Require a short, deliberate stroke. Crossing the forehead while
+    // moving to the other side should never lock out pointer tracking.
+    if (near < 29 && (pose.sit > 0.62 || cuddle > t) &&
+        travel < 16 && travel < 355 * max(interval, 0.006)) {
+      if (!strokeSince || interval > 0.19) {
+        strokeSince = t;
+        strokeLength = 0;
+      }
+      strokeLength += travel;
+      if ((t - strokeSince > 0.115 && strokeLength > 9) || cuddle > t) {
+        if (cuddle < t) sound.play('purr');
+        cuddle = t + 0.65;
+        follow = 0;
+      }
+      if (clip === 'sit' || cuddle > t) return;
+    } else {
+      strokeSince = strokeLength = 0;
     }
+    if (near > 41) cuddle = 0;
+    if (t < cuddle) return;
+    target = p;
+    if (clip !== 'sit' || dist(cat, p) > 54 || follow > t) follow = t + 1.2;
   }
   listen(canvas, 'pointerdown', (e) => {
     if (e.pointerType === 'touch') {
@@ -373,9 +424,11 @@ export function mount(canvas, options = {}) {
     touch = null;
     follow = 0;
   });
-  listen(canvas, 'pointerleave', () => {
+  listen(canvas, 'pointerleave', (e) => {
+    if (e.relatedTarget === toy) return;
     cursor = null;
-    follow = 0;
+    strokeSince = strokeLength = 0;
+    follow = min(follow, now() + 0.22);
   });
   listen(canvas, 'contextmenu', (e) => e.preventDefault());
   listen(
@@ -392,6 +445,7 @@ export function mount(canvas, options = {}) {
   );
 
   function paint() {
+    alignButton();
     c.setTransform(unit, 0, 0, unit, 0, 0);
     c.clearRect(0, 0, W, H);
     const s = draw(c, {
@@ -407,69 +461,105 @@ export function mount(canvas, options = {}) {
     head = { x: cat.x + s.head[0], y: cat.y + s.head[1] };
     wool.draw(c, ball.x, ball.y, ballScale);
   }
+  // Steer from the velocity of the body. Facing is independent of the final
+  // pointer offset, so a tiny move around the nose cannot flip it by 180°.
   function update(t, dt) {
     playBall(t, dt);
-    const playing = !!(chase || drag),
-      petting = t < cuddle;
+    const playing = !!(chase || drag);
+    const petting = t < cuddle;
     const watching = !playing && !action && !petting && t < follow;
-    const moving = playing || watching;
-    const snap = hit !== null || chase?.step === 'caught';
-    const goal = moving ? (playing ? ball : target) : home();
-    let dx = goal.x - cat.x,
-      dy = goal.y - cat.y;
-    let desired = neutral;
-    if (moving) {
-      const heading = atan2(dx, dy / 0.38);
-      if (playing) desired = dist(goal, cat) > 10 ? heading : yaw;
-      else desired = dist(goal, cat) > 36 ? heading : neutral;
-    } else if (dist(cat, goal) > 33 && !action) desired = atan2(dx, dy / 0.38);
-    if (chase) {
-      if (chase.step === 'chase' && abs(ball.vx) > 28) chase.facing = Math.sign(ball.vx);
-      if (ball.x < 54) chase.facing = -1;
-      if (ball.x > W - 54) chase.facing = 1;
-      desired = (chase.facing || 1) * (snap ? 0.95 : 1.15);
-    }
-    const turnBy = turn(desired - yaw) * (1 - exp(-dt * (snap ? 28 : 13)));
-    yaw = turn(yaw + turnBy);
-    lag = damp(lag, clamp((turnBy / max(dt, 0.007)) * 0.076, -0.85, 0.85), 8, dt);
-    let x = goal.x,
-      y = goal.y;
+    const contact = chase?.step === 'bat' || chase?.step === 'catch' || chase?.step === 'caught';
+    const hold = !playing && !watching && (petting || action || t < holdUntil);
+    const goal = playing ? ball : watching ? target : hold ? cat : home();
+    let x = goal.x, y = goal.y;
     if (playing) {
-      x -= sin(yaw) * (snap ? 51 : 43);
-      y -= cos(yaw) * 0.37 * (snap ? 51 : 43) - 5;
+      // Approach the ball from its free side and keep that side through
+      // impact. Turn only once the rolling ball has passed the shoulders.
+      if (chase && !contact) {
+        if (chase.step === 'chase' && abs(ball.vx) > 145 && abs(ball.x - cat.x) < 60)
+          chase.facing = Math.sign(ball.vx);
+        else if (ball.x < 63) chase.facing = -1;
+        else if (ball.x > W - 63) chase.facing = 1;
+        else if (abs(ball.x - cat.x) > 17) chase.facing = Math.sign(ball.x - cat.x);
+      }
+      const side = chase ? chase.facing : Math.sign(ball.x - cat.x) || 1;
+      if (chase) {
+        x -= side * (contact ? 46 : 40);
+        y -= contact ? 3 : 1;
+      } else {
+        const r = max(45, dist(ball, cat));
+        x -= 40 * (ball.x - cat.x) / r;
+        y -= 17 * (ball.y - cat.y) / r;
+      }
     } else if (watching) {
-      x -= sin(yaw) * 33;
-      y += 33;
+      // Map the full input height to usable floor space under the ears.
+      y = 100 + goal.y * (H - 124) / H;
+      const offset = clamp((x - cat.x) / 44, -1, 1);
+      x -= offset * 18;
     }
-    x = clamp(x, 50, W - 50);
-    y = clamp(y, 112, H - 26);
-    if (petting) {
-      x = cat.x;
-      y = cat.y;
-    }
-    const previousX = cat.x,
-      previousY = cat.y;
-    cat.x = damp(cat.x, x, snap ? 34 : 11, dt);
-    cat.y = damp(cat.y, y, snap ? 34 : 11, dt);
-    const velocity = hypot(cat.x - previousX, cat.y - previousY) / max(dt, 0.001);
-    speed = damp(speed, velocity, 14, dt);
-    const next =
-      action?.key || (petting ? 'pet' : speed > 24 || moving ? (speed > 305 ? 'run' : 'walk') : 'sit');
+    x = clamp(x, 44, W - 44);
+    y = clamp(y, playing ? 99 : 101, H - 23);
+    const dx = x - cat.x, dy = y - cat.y;
+    const gap = hypot(dx, dy);
+    // Limit velocity and acceleration separately. A long pointer jump no
+    // longer moves the body most of the way across the stage in a few frames.
+    const maxSpeed = contact ? 420 : playing ? 555 : watching ? 462 : 345;
+    const rate = contact ? 32 : playing ? 16 : watching ? 13 : 10;
+    const drive = min(rate, maxSpeed / max(0.01, gap));
+    const ax = dx * drive - vx, ay = dy * drive - vy;
+    const accel = contact ? 7200 : playing ? 5300 : 3950;
+    const k = min(1 - exp(-dt * (contact ? 80 : 38)), accel * dt / max(0.01, hypot(ax, ay)));
+    vx += ax * k;
+    vy += ay * k;
+    cat.x += vx * dt;
+    cat.y += vy * dt;
+    const velocity = hypot(vx, vy);
+    speed = damp(speed, velocity, 20, dt);
+
+    if (chase) heading = chase.facing * (contact ? 1.14 : 1.22);
+    else if (drag && dist(ball, cat) > 14) heading = atan2(ball.x - cat.x, (ball.y - cat.y) / 0.45);
+    else if (hold || (!playing && gap < 4 && speed < 38)) heading = neutral;
+    else if (velocity > 36 && gap > 7) heading = atan2(vx, vy / 0.61);
+    const error = turn(heading - yaw);
+    const maxTurn = playing ? 12.6 : 9.2;
+    const aim = clamp(error * (contact ? 22 : 13), -maxTurn, maxTurn);
+    spin = damp(spin, aim, contact ? 48 : 29, dt);
+    yaw += spin * dt;
+    lag = damp(lag, clamp(spin * 0.072, -0.85, 0.85), 9, dt);
+
+    // One foot cycle runs continuously from walk into run. A little hysteresis
+    // keeps small variations in input speed from restarting transitions.
+    const stepping = clip === 'walk' || clip === 'run';
+    const moving = speed > (stepping ? 14 : 32) || (playing && !contact);
+    const next = action?.key || (petting ? 'pet' : moving ?
+      (speed > (clip === 'run' ? 235 : 295) ? 'run' : 'walk') : 'sit');
+    const onFeet = next === 'walk' || next === 'run';
     if (clip !== next) {
-      if (clip === 'pet') sound.stop('purr');
-      transition = snap ? 0.05 : next === 'sit' ? 0.31 : 0.15;
+      if (clip === 'pet' && next !== 'purr') sound.stop('purr');
+      if (!stepping || !onFeet) {
+        transition = contact ? 0.085 : next === 'sit' ? 0.32 : onFeet ? 0.16 : 0.14;
+        epoch = t;
+        before = pose;
+      }
       clip = next;
-      epoch = t;
-      before = pose;
     }
-    let phase = ((t - epoch) / (duration[clip] || 4)) % 1;
-    if (clip === 'walk' || clip === 'run') {
-      stride =
-        (stride + (dt * clamp(speed / (clip === 'run' ? 480 : 180), 0.5, 1.5)) / duration[clip]) % 1;
-      phase = stride;
-    } else if (action) phase = clamp((t - action.start) / duration[clip]);
-    const nextPose = sample(clip === 'pet' ? 'sit' : clip, phase, { dragging: !!drag, seated: true });
-    let glance = 0;
+    let nextPose;
+    if (onFeet) {
+      gait = damp(gait, smooth((speed - 158) / 175), 15, dt);
+      const cadence = clamp(0.68 + speed / 152, 0.7, 3.55);
+      stride = (stride + cadence * dt) % 1;
+      const opts = { dragging: !!drag };
+      const walk = sample('walk', stride, opts);
+      nextPose = blend(walk, sample('run', stride, opts), gait);
+      // The run and walk clips originally used opposite tail phases.
+      // Keep a single continuous wave as the gait changes.
+      nextPose.tip = -stride * PI * 2;
+    } else {
+      const phase = action ? clamp((t - action.start) / duration[clip])
+        : ((t - epoch) / (duration[clip] || 4)) % 1;
+      nextPose = sample(clip === 'pet' ? 'sit' : clip, phase, { seated: true });
+    }
+    let glance = 0, elevation = 0;
     if (clip === 'pet') {
       nextPose.love = nextPose.happy = 0.98;
       nextPose.clock = (t - epoch) * 3;
@@ -478,32 +568,31 @@ export function mount(canvas, options = {}) {
       nextPose.ear = 0.34;
     } else if (clip === 'sit' && cursor) {
       glance = clamp((cursor.x - head.x) / 104, -0.34, 0.43);
-      nextPose.gaze = clamp((cursor.y - head.y) / 70, -1, 1);
-    } else if (moving) glance = clamp(turn(desired - yaw) * 0.32, -0.3, 0.3);
+      elevation = clamp((cursor.y - head.y) / 70, -1, 1);
+    } else if (moving) glance = clamp(spin * 0.034, -0.3, 0.3);
     lookX = damp(lookX, glance, 13, dt);
+    lookY = damp(lookY, elevation, 14, dt);
+    nextPose.gaze += lookY;
     pose = before ? blend(before, nextPose, smooth((t - epoch) / transition)) : nextPose;
     if (t - epoch >= transition) before = null;
     notify(playing ? 'play' : next === 'pet' ? 'purr' : next);
-    paint();
   }
-  function frame() {
+  function frame(timestamp) {
     if (dead || !visible || document.hidden) return;
     raf = requestAnimationFrame(frame);
     if (!W) return;
-    const t = now();
-    if (
-      clip === 'sit' &&
-      !action &&
-      !chase &&
-      !drag &&
-      t > follow &&
-      t > cuddle &&
-      t - last < (reduced.matches ? 0.12 : 0.032)
-    )
-      return;
-    const dt = clamp(t - last, 0.001, 0.05);
+    const t = timestamp / 1000;
+    if (t <= last) return;
+    if (reduced.matches && clip === 'sit' && !action && !chase && !drag &&
+        t > follow && t > cuddle && !before && t - last < 0.12) return;
+    // Integrate at most 1/120 s per step, paint once per display callback.
+    // Resume from a bounded interval after a long task or a background tab.
+    const elapsed = min(t - last, 0.05);
+    const count = Math.ceil(elapsed * 120 - 1e-6) || 1;
+    const dt = elapsed / count;
     last = t;
-    update(t, dt);
+    for (let i = 1; i <= count; i++) update(t - (count - i) * dt, dt);
+    paint();
   }
   function schedule() {
     cancelAnimationFrame(raf);

@@ -1,6 +1,6 @@
-import { mount } from './play/index.js';
-import { draw, sample } from './play/rig.js';
-import { makeToy } from './play/yarn.js';
+import { mount } from './play/index.js?v=2';
+import { draw, sample } from './play/rig.js?v=2';
+import { makeToy } from './play/yarn.js?v=2';
 
 const stage = document.querySelector('.stage');
 const actions = [...document.querySelectorAll('[data-act]')];

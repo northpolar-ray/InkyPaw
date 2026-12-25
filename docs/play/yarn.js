@@ -11,7 +11,8 @@ export function makeToy() {
     image = ctx.createImageData(size, size);
   const data = image.data;
   // Store the unchanging projection of the visible hemisphere once.
-  const samples = [];
+  const pixels = new Float32Array(size * size * 5);
+  let used = 0;
   for (let j = 0; j < size; j++)
     for (let i = 0; i < size; i++) {
       const x = (2 * i + 1) / size - 1,
@@ -22,11 +23,15 @@ export function makeToy() {
         light = 0.54 - 0.24 * x - 0.35 * y + 0.31 * z;
       const offset = (j * size + i) * 4;
       data[offset + 3] = clamp((1 - q) * size * 0.25 + 0.45) * 255;
-      samples.push(offset, x, y, z, light);
+      pixels[used++] = offset;
+      pixels[used++] = x;
+      pixels[used++] = y;
+      pixels[used++] = z;
+      pixels[used++] = light;
     }
-  const pixels = new Float32Array(samples);
   // Each winding is a family of parallel planes intersecting the sphere.
   // Later bundles lie over earlier ones, with a darker crease along the join.
+  const pitch = 0.168;
   const bands = [
     [-0.51, 0.8, -0.04, 0, 6],
     [0.753, 0.49, 0.44, 0, 4],
@@ -34,10 +39,16 @@ export function makeToy() {
     [-0.9, 0.21, 0.38, -0.35, 2],
     [0.18, 0.93, 0.32, 0.54, 1.5],
     [0.61, 0.72, -0.33, -0.2, 2],
-  ].map(([x, y, z, center, count]) => {
-    const m = hypot(x, y, z),
-      width = 0.168;
-    return [x / m, y / m, z / m, center, count, 1 / width];
+  ].map(([x, y, z, center, count], k) => {
+    const length = hypot(x, y, z);
+    x /= length;
+    y /= length;
+    z /= length;
+    return {
+      x, y, z, center: center / pitch, count, phase: 2 * k,
+      lit: 0.17 * (x + y) - 0.1 * z,
+      nx: 0, ny: 0, nz: 0, px: 0, py: 0, pz: 0,
+    };
   });
   const rotation = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   let dirty = true,
@@ -68,35 +79,88 @@ export function makeToy() {
     twist = (twist + d * 0.08) % tau;
     dirty = true;
   }
+  // The dot product is invariant under rotation. Move the six planes and
+  // their ply directions into screen space once per rolling frame.
+  function project() {
+    const [a, b, c, d, e, f, g, h, i] = rotation;
+    for (const m of bands) {
+      const { x, y, z } = m;
+      m.nx = (x * a + y * d + z * g) / pitch;
+      m.ny = (x * b + y * e + z * h) / pitch;
+      m.nz = (x * c + y * f + z * i) / pitch;
+      m.px = 68 * (y * a - x * d) + 26 * g;
+      m.py = 68 * (y * b - x * e) + 26 * h;
+      m.pz = 68 * (y * c - x * f) + 26 * i;
+    }
+  }
+  // Evaluate the fine twist at full texture resolution. Use sin(a + d) with
+  // the nearest tabulated angle a. Since |d| <= pi/1024, the first omitted
+  // Taylor term is smaller than 3e-15. The physical rotation still uses sin/cos.
+  const period = 1024;
+  const frequency = period / tau;
+  const step = tau / period;
+  const arc = new Float64Array(period);
+  for (let j = 0; j < period; j++) arc[j] = sin(j * step);
+  function wave(angle) {
+    const r = Math.round(angle * frequency),
+      j = r & (period - 1);
+    const delta = angle - r * step,
+      sq = delta * delta;
+    return (
+      arc[j] * (1 - sq * (0.5 - sq / 24)) +
+      arc[(j + period / 4) & (period - 1)] * (delta * (1 - sq / 6))
+    );
+  }
+  function distance(m, x, y, z) {
+    return m.nx * x + m.ny * y + m.nz * z - m.center;
+  }
   function shade() {
     if (!dirty) return;
-    const [a, b, c, d, e, f, g, h, i] = rotation;
-    for (let p = 0; p < pixels.length; p += 5) {
+    project();
+    for (let p = 0; p < used; p += 5) {
       const off = pixels[p],
         sx = pixels[p + 1],
         sy = pixels[p + 2],
         sz = pixels[p + 3],
         light = pixels[p + 4];
-      const x = a * sx + b * sy + c * sz,
-        y = d * sx + e * sy + f * sz,
-        z = g * sx + h * sy + i * sz;
-      let k = bands.length - 1,
-        u = 0,
-        seam = 0;
-      for (; k >= 0; k--) {
-        const m = bands[k];
-        u = (m[0] * x + m[1] * y + m[2] * z - m[3]) * m[5];
-        const edge = abs(u) - m[4];
-        if (edge <= 0 || k === 0) break;
-        seam = max(seam, 0.24 * clamp(1 - edge * 1.85));
+      // Six fixed layers, unrolled in top-down order for this hot path.
+      // Only the closest missed edge can contribute to the seam shadow.
+      let band, u, edge, nearest = 1;
+      cover: {
+        band = bands[5];
+        u = distance(band, sx, sy, sz);
+        edge = abs(u) - band.count;
+        if (edge <= 0) break cover;
+        nearest = min(nearest, edge);
+        band = bands[4];
+        u = distance(band, sx, sy, sz);
+        edge = abs(u) - band.count;
+        if (edge <= 0) break cover;
+        nearest = min(nearest, edge);
+        band = bands[3];
+        u = distance(band, sx, sy, sz);
+        edge = abs(u) - band.count;
+        if (edge <= 0) break cover;
+        nearest = min(nearest, edge);
+        band = bands[2];
+        u = distance(band, sx, sy, sz);
+        edge = abs(u) - band.count;
+        if (edge <= 0) break cover;
+        nearest = min(nearest, edge);
+        band = bands[1];
+        u = distance(band, sx, sy, sz);
+        edge = abs(u) - band.count;
+        if (edge <= 0) break cover;
+        nearest = min(nearest, edge);
+        band = bands[0];
+        u = distance(band, sx, sy, sz);
       }
-      const band = bands[k],
-        v = u + band[4];
+      const seam = max(0, 0.24 * (1 - nearest * 1.85));
+      const v = u + band.count;
       const s = 2 * (v - floor(v)) - 1;
-      const along = band[1] * x - band[0] * y;
-      const ply = sin(68 * along + 26 * z + 5 * s + 2 * k);
+      const ply = wave(band.px * sx + band.py * sy + band.pz * sz + 5 * s + band.phase);
       const ridge = sqrt(max(0, 1 - s * s));
-      const lit = 0.17 * (band[0] + band[1]) - 0.1 * band[2];
+      const lit = band.lit;
       const spec = clamp(1 - abs(s + 0.33) * 3.3);
       // A round cord, a pair of twisted plies, then a broad spherical light.
       const n = clamp(
