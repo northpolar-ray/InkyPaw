@@ -126,11 +126,11 @@ internal sealed partial class Cat
         g.Restore(state);
     }
 
-    void DrawSnooze(Graphics g, double alpha)
+    void DrawSnooze(Graphics g, double alpha, bool lumi)
     {
         if (alpha <= .02) return;
-        float ox = (float)(head.x + 16);
-        float oy = (float)(head.y - 18);
+        float ox = (float)(head.x + (lumi ? 24 : 16));
+        float oy = (float)(head.y - (lumi ? 23 : 18));
         for (int k = 0; k < 3; k++)
         {
             double u = Ease.Fraction(beat * .32 + k / 3.0);
@@ -141,7 +141,7 @@ internal sealed partial class Cat
             float sz = 7.5f + (float)(u * 7.0);
             int a = (int)Math.Round(195 * fade);
             using (var font = new Font("Arial", sz, FontStyle.Bold, GraphicsUnit.Pixel))
-            using (var ink = new SolidBrush(Color.FromArgb(a, 94, 90, 98)))
+            using (var ink = new SolidBrush(lumi ? Color.FromArgb(a, 138, 135, 145) : Color.FromArgb(a, 94, 90, 98)))
             {
                 g.DrawString("Z", font, ink, x, y);
             }
@@ -276,7 +276,7 @@ internal sealed partial class Cat
             if (p.slapR > .02) DrawSlap(g, paws[1], p.slapR, false);
         }
         if (!lumi && p.spinner > .02) DrawSpinner(g, p.spinner);
-        if (p.snooze > .02) DrawSnooze(g, p.snooze);
+        if (p.snooze > .02) DrawSnooze(g, p.snooze, lumi);
         if (p.hearts > .02) DrawHearts(g, p.hearts);
         if (p.stars > .02) DrawStars(g, p.stars);
         if (p.call > .02) DrawMeow(g, p.call);

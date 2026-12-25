@@ -47,7 +47,8 @@ internal sealed partial class Cat
         Shadow(g);
         double sit = Ease.Ramp(p.hips.y, 22, 14) * Ease.Ramp(p.chest.y, 19, 30);
         double lengthScale = .71 + .34 * sit;
-        double yaw = p.yaw + p.look.x - .24 * Math.Sin(2 * p.yaw) * sit;
+        // Rest the wide face against the forepaws without turning the far eyelid edge-on.
+        double yaw = p.yaw + p.look.x * (1 - .82 * p.snooze) - .24 * Math.Sin(2 * p.yaw) * sit;
         double reach = Math.Cos(yaw), profile = Math.Sin(yaw);
         double tilt = Math.Atan2(body.up.x, -body.up.y) - p.look.z;
         double width = Math.Sqrt(31.1 * 31.1 * reach * reach + 28.3 * 28.3 * profile * profile);
@@ -57,6 +58,21 @@ internal sealed partial class Cat
         using var limb = new GraphicsPath();
         using var halo = RoundPen(Color.FromArgb(112, 255, 255, 255), 2.55f);
         using var furBrush = new SolidBrush(LumiFur);
+
+        var top = XY(0, -25.6);
+        var right = XY(width, 1);
+        var chin = XY(0, 25.7);
+        var left = XY(-width, 1);
+        contour.AddBezier(top, XY(width * .65, -25.6), XY(width, -15.5), right);
+        contour.AddBezier(right, XY(width, 18.1), XY(width * .76, 25.7), chin);
+        contour.AddBezier(chin, XY(-width * .76, 25.7), XY(-width, 18.1), left);
+        contour.AddBezier(left, XY(-width, -15.5), XY(-width * .65, -25.6), top);
+        contour.CloseFigure();
+        var outlineState = g.Save();
+        g.TranslateTransform((float)head.x, (float)head.y);
+        g.RotateTransform((float)(tilt * 180 / Math.PI));
+        g.DrawPath(halo, contour);
+        g.Restore(outlineState);
 
         V last = hips;
         for (int i = 1; i <= Segments; i++)
@@ -105,15 +121,6 @@ internal sealed partial class Cat
         g.RotateTransform((float)(tilt * 180 / Math.PI));
         DrawLumiEar(g, -1, reach, profile, furBrush);
         DrawLumiEar(g, 1, reach, profile, furBrush);
-        var top = XY(0, -25.6);
-        var right = XY(width, 1);
-        var chin = XY(0, 25.7);
-        var left = XY(-width, 1);
-        contour.AddBezier(top, XY(width * .65, -25.6), XY(width, -15.5), right);
-        contour.AddBezier(right, XY(width, 18.1), XY(width * .76, 25.7), chin);
-        contour.AddBezier(chin, XY(-width * .76, 25.7), XY(-width, 18.1), left);
-        contour.AddBezier(left, XY(-width, -15.5), XY(-width * .65, -25.6), top);
-        contour.CloseFigure();
         using var edge = RoundPen(LumiLine, .95f);
         g.FillPath(furBrush, contour);
         g.DrawPath(edge, contour);
