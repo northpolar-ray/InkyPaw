@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fffdf7">
+<title>墨团 InkyPaw · 住在桌面上的小黑猫</title>
+<meta name="description" content="墨团是一只跟着鼠标跑的小黑猫。来和它玩毛线球，再带它回到你的 Mac 或 Windows 桌面。免费开源，离线运行。">
+<link rel="icon" href="./assets/icon.png">
+<link rel="preload" href="./assets/Figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./site.css">
+<script type="module" src="./site.js"></script>
+</head>
+<body id="top">
+<svg width="0" height="0" class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="logo" viewBox="0 0 48 44">
+<path fill="currentColor" stroke="none" d="M4 19C4 12 4 2 7 2c3 0 8 5 10 8 4-1 9-1 13 0 3-4 8-9 11-9 3 0 3 12 3 18 7 17-7 23-20 23S-2 35 4 19Z"/>
+<g stroke="#ffcf44" stroke-width="2.7"><ellipse cx="15.5" cy="25" rx="4.7" ry="5.4"/><ellipse cx="31.5" cy="25" rx="4.7" ry="5.4"/></g><path stroke="white" stroke-width="2" d="M14 23h.1m15.8 0h.1"/></symbol>
+<symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1a2.5 2.5 0 0 1 .8-1.6c-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.3 1.3-3.2-.2-.3-.6-1.5.1-3.1 0 0 1-.4 3.3 1.2a11 11 0 0 1 6 0C17.5 4.9 18.5 5.3 18.5 5.3c.7 1.6.3 2.8.1 3.1.8.9 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.4 5.8.4.3.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6Z"/></symbol>
+<symbol id="coffee-icon" viewBox="0 0 24 24"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm14 1h2a3 3 0 1 1 0 6h-2M6 5l-.5-2M10 5V2m4 3 .5-2"/></symbol>
+<symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16.7.8c.1 1.5-.6 3-1.5 4A4.9 4.9 0 0 1 11.5 6c-.1-1.4.6-2.8 1.5-3.7A5.7 5.7 0 0 1 16.7.8ZM21 8.2a5 5 0 0 0-2.4 4.3c0 2.2 1.3 3.8 3 4.6-.6 1.8-2.9 6.2-5.2 6.2-1.4 0-2.3-.9-4-.9s-2.7.9-4 .9c-2.3 0-5.9-5.2-5.9-10.2 0-4.4 2.6-6.8 5.8-6.8 1.6 0 3 1 4 1s2.6-1.1 4.5-1.1c1.5 0 3.2.6 4.2 2Z"/></symbol>
+<symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 2h9.3v9.3H2zm10.7 0H22v9.3h-9.3zM2 12.7h9.3V22H2zm10.7 0H22V22h-9.3z"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+<symbol id="vol" viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4z"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 4 13C-2 6 7 0 12 7c5-7 14-1 8 6Z"/></symbol>
+<symbol id="roll" viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 1 8m-1-8V3m0 6h6"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M11 3a9 9 0 1 0 10 11A8 8 0 0 1 11 3ZM17 3v5m-2.5-2.5h5"/></symbol>
+<symbol id="meow" viewBox="0 0 24 24"><path d="M3 11.5C3 6 7 3 12 3s9 3 9 8.5C21 17 16 20 10 19l-5 2 .8-3.8A7 7 0 0 1 3 11.5Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.5"/></symbol>
+<symbol id="yarn" viewBox="0 0 24 24"><circle cx="10.5" cy="11.5" r="8.5"/><path d="M3 8q10 0 12 10M2.5 11.5q7 0 9 8M17 6q-5 0-8 3m10 0q-3 0-7 2m1 9c6 4 7-4 10-2"/></symbol>
+<symbol id="shine" viewBox="0 0 26 34"><path d="M13 2Q14 15 24 17 14 18 13 32 12 19 2 17 12 15 13 2Z"/></symbol>
+</defs></svg>
+<header class="wrap">
+<a class="brand" href="#top"><svg><use href="#logo"/></svg>InkyPaw<span>墨团</span></a>
+<nav>
+<a href="#moves">动作图鉴</a><a href="#setup">安装指南</a>
+<a href="#coffee"><svg><use href="#coffee-icon"/></svg>请喝咖啡</a>
+<a class="github" href="https://github.com/northpolar-ray/InkyPaw"><svg><use href="#github"/></svg><span>GitHub</span><svg class="arrow"><use href="#out"/></svg></a>
+</nav>
+</header>
+<main>
+<section class="hero wrap">
+<div class="copy">
+<a class="version" href="https://github.com/northpolar-ray/InkyPaw/releases/tag/v1.0.0"><i></i>v1.0.0 <b>·</b> 免费开源 <svg><use href="#out"/></svg></a>
+<h1>一只<em>黑猫<svg viewBox="0 0 168 26" preserveAspectRatio="none"><path d="M6 19Q74 0 162 10M28 22Q96 7 151 17"/></svg></em>，<br>住进你的桌面<span>。</span></h1>
+<p>它叫墨团，喜欢追鼠标、拍毛线球。<br>调一下系统音量，它还会冲你喵一声。</p>
+<div class="downloads">
+<div><a class="primary" href="https://github.com/northpolar-ray/InkyPaw/releases/download/v1.0.0/InkyPaw-macOS-universal.zip"><svg><use href="#apple"/></svg>下载 macOS 版<svg class="down"><use href="#down"/></svg></a><small>macOS 14+ · Apple 芯片与 Intel</small></div>
+<div><a href="https://github.com/northpolar-ray/InkyPaw/releases/download/v1.0.0/InkyPaw-Windows-x64.zip"><svg><use href="#windows"/></svg>下载 Windows 版<svg class="down"><use href="#down"/></svg></a><small>Windows 10 / 11 · x64</small></div>
+</div>
+</div>
+<div class="playground" id="play">
+<div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="bartitle">墨团的游乐场</span><button id="sound" aria-pressed="false" aria-label="打开声音" title="打开声音"><svg viewBox="0 0 24 24"><use href="#vol"/><path class="silent" d="m17 10 5 5m0-5-5 5"/><path class="audible" d="M17 9q3 3 0 6m3-9q5 6 0 12"/></svg></button></div>
+<div class="stage">
+<svg class="spark sa"><use href="#shine"/></svg><svg class="spark sb"><use href="#shine"/></svg>
+<svg class="spark sc"><use href="#shine"/></svg>
+<div class="hint" aria-hidden="true">拖动毛线球<svg viewBox="0 0 70 62"><path d="M45 4q19 23 1 31c-12 5-18-11-7-13 14-2 14 22-23 32m6-11L12 55l15 2"/></svg></div>
+<canvas id="cat" aria-label="在这里移动鼠标，墨团会跟着你跑。也可以使用下方动作按钮。"></canvas>
+</div>
+<div class="dock" role="group" aria-label="和墨团玩">
+<button data-act="purr"><svg><use href="#heart"/></svg>摸摸头</button>
+<button data-act="play"><svg><use href="#yarn"/></svg>拍毛球</button>
+<button data-act="roll"><svg><use href="#roll"/></svg>打个滚</button>
+<button data-act="meow"><svg><use href="#meow"/></svg>喵一声</button>
+<button data-act="sleep"><svg><use href="#moon"/></svg>打个盹</button>
+</div>
+</div>
+</section>
+<section id="moves" class="strip">
+<div class="wrap">
+<div class="title"><h2>动作图鉴</h2><span>桌面上的墨团，会怎么回应你？</span></div>
+<div class="cards">
+<article><canvas data-pose="run" width="600" height="316"></canvas><h3>一路小跑</h3><p>移动鼠标，它会迈开小短腿跟上。</p></article>
+<article><canvas data-pose="both" width="600" height="316"></canvas><h3>出爪拦截</h3><p>甩出毛线球，看它追上去拍回来。</p></article>
+<article><canvas data-pose="meow" width="600" height="316"></canvas><h3>喵，你好呀</h3><p>调节系统音量，就能听到它回应。</p></article>
+<article><canvas data-pose="sleep" width="600" height="316"></canvas><h3>就眯一会儿</h3><p>鼠标不动了，它会慢慢趴下打盹。</p></article>
+</div>
+</div>
+</section>
+<section id="setup" class="wrap two">
+<div><h2>安装指南</h2><p>解压，打开，和墨团打声招呼。</p><a class="more" href="https://github.com/northpolar-ray/InkyPaw/releases/tag/v1.0.0">查看版本和校验值 <svg><use href="#out"/></svg></a></div>
+<div class="faq">
+<details open><summary><svg><use href="#apple"/></svg>如何在 Mac 上安装？</summary><p>解压后，将 InkyPaw 拖到「应用程序」并打开。点击菜单栏里的爪印，可以找回毛线球、调整音效或退出。</p><p>此版本使用本地签名，尚未通过 Apple 公证。如果系统拦截，请先核对下载来源和校验值。确认信任后，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。</p></details>
+<details><summary><svg><use href="#windows"/></svg>如何在 Windows 上运行？</summary><p>把压缩包完整解压到你喜欢的文件夹，双击 InkyPaw.exe。运行时已包含在内。到任务栏通知区域找到黑猫图标，点击即可调整设置或退出。</p><p>程序尚未签名。若出现系统提示，请先核对 GitHub 发布页的来源和 SHA-256 校验值。</p></details>
+<details><summary>怎么和毛线球玩？</summary><p>点一下让墨团追过去，按住拖动再松手，可以把球甩出去。想收起玩具，右键点球就好。猫咪本身允许点击穿透，你仍然可以操作它身后的窗口。</p></details>
+<details><summary>为什么调音量没听到喵声？</summary><p>先在菜单中试听叫声，检查音效选项和系统是否静音。只有桌面版会响应系统输出音量的实际变化。部分外接显示器和独立音频设备由硬件控制音量，系统可能收不到变化。</p></details>
+</div>
+</section>
+<section id="coffee" class="wrap">
+<div class="support">
+<div><svg class="mug" viewBox="0 0 100 84" aria-hidden="true"><g transform="rotate(-8 50 45)" stroke-width="3.5"><path d="M72 35q23-4 19 12T70 59" stroke-width="10"/><path d="M71 35q23-4 19 12T70 59" stroke="#ffcc40" stroke-width="4"/><path fill="#ffcc40" d="M13 27Q7 82 48 78q31 0 30-51Z"/><ellipse fill="#fff9e6" cx="45.5" cy="27" rx="32.5" ry="7"/><ellipse fill="#4e3024" cx="45.5" cy="29" rx="28" ry="4" stroke="none"/><path d="M36 14Q41 11 36 6M48 13Q52 8 48 3m12 12q5-4 1-8"/><path d="M6 13 3 8m9 0V4"/></g><use href="#logo" width="34" height="30" x="28" y="41" transform="rotate(-8 45 56)"/></svg>
+<h2>请喝咖啡</h2><p>如果墨团让你笑了一下，<br>欢迎请开发者喝杯咖啡。</p></div>
+<div class="codes">
+<button data-pay="wechat"><img src="./assets/wechat.png" alt="微信收款码"><span>微信支付</span></button>
+<button data-pay="alipay"><img src="./assets/alipay.png" alt="支付宝收款码"><span>支付宝</span></button>
+<small>点击放大，用对应 App 扫码</small></div>
+</div>
+</section>
+</main>
+<footer class="wrap"><a href="#top" class="brand"><svg><use href="#logo"/></svg>InkyPaw</a><span>© 2026 northpolar-ray</span><a href="https://github.com/northpolar-ray/InkyPaw">GitHub <svg><use href="#out"/></svg></a><a href="#top">回到顶部 ↑</a></footer>
+<dialog aria-labelledby="pay-name"><form method="dialog"><button aria-label="关闭">×</button></form><h3 id="pay-name"></h3><img alt=""><a download>保存收款码</a></dialog>
+</body></html>
