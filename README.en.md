@@ -7,11 +7,11 @@
 <p align="center">A little black cat for your desktop. Move the pointer and watch those paws catch up.</p>
 
 <p align="center">
-  <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4"><img src="docs/assets/cover.jpg" alt="Meet Lumi, InkyPaw’s round-eyed black cat. Play the 22-second video." width="960"></a>
+  <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4?cut=2"><img src="docs/assets/cover.jpg" alt="Meet Lumi, InkyPaw’s round-eyed black cat. Play the 28-second video." width="960"></a>
 </p>
 
 <p align="center">
-  <a href="https://inkypaw.ragcodes.com/?lang=en"><strong>Try it in your browser</strong></a> · <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4">Watch the 22-second video</a> · <a href="https://inkypaw.ragcodes.com/?lang=en#setup">Installation guide</a> · <a href="https://inkypaw.ragcodes.com/?lang=en#coffee">Buy me a coffee</a>
+  <a href="https://inkypaw.ragcodes.com/?lang=en"><strong>Try it in your browser</strong></a> · <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4?cut=2">Watch the 28-second video</a> · <a href="https://inkypaw.ragcodes.com/?lang=en#setup">Installation guide</a> · <a href="https://inkypaw.ragcodes.com/?lang=en#coffee">Buy me a coffee</a>
 </p>
 
 ## Download InkyPaw 1.1.0

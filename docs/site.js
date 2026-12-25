@@ -1,7 +1,7 @@
 import { mount } from './play/index.js?v=3';
 import { draw, sample } from './play/rig.js?v=3';
 import { makeToy } from './play/yarn.js?v=3';
-import { installLanguage, labelSound } from './i18n.js?v=4';
+import { installLanguage, labelSound } from './i18n.js?v=5';
 
 const stage = document.querySelector('.stage');
 const actions = [...document.querySelectorAll('[data-act]')];

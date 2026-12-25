@@ -7,11 +7,11 @@
 <p align="center">デスクトップに、小さな黒猫を。マウスを動かすと、小走りでカーソルを追いかけます。</p>
 
 <p align="center">
-  <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4"><img src="docs/assets/cover.jpg" alt="まんまるな目の黒猫 Lumi に会いに行こう。クリックで22秒の動画を再生。" width="960"></a>
+  <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4?cut=2"><img src="docs/assets/cover.jpg" alt="まんまるな目の黒猫 Lumi に会いに行こう。クリックで28秒の動画を再生。" width="960"></a>
 </p>
 
 <p align="center">
-  <a href="https://inkypaw.ragcodes.com/?lang=ja"><strong>ブラウザで遊ぶ</strong></a> · <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4">22秒の動画を見る</a> · <a href="https://inkypaw.ragcodes.com/?lang=ja#setup">インストールガイド</a> · <a href="https://inkypaw.ragcodes.com/?lang=ja#coffee">コーヒーをおごる</a>
+  <a href="https://inkypaw.ragcodes.com/?lang=ja"><strong>ブラウザで遊ぶ</strong></a> · <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4?cut=2">28秒の動画を見る</a> · <a href="https://inkypaw.ragcodes.com/?lang=ja#setup">インストールガイド</a> · <a href="https://inkypaw.ragcodes.com/?lang=ja#coffee">コーヒーをおごる</a>
 </p>
 
 ## InkyPaw 1.1.0 をダウンロード

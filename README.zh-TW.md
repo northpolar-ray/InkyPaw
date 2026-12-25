@@ -7,11 +7,11 @@
 <p align="center">讓小黑貓住進你的桌面。滑鼠一動，牠就小跑步追上來。</p>
 
 <p align="center">
-  <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4"><img src="docs/assets/cover.jpg" alt="InkyPaw 的圓眼黑貓 Lumi，點一下播放 22 秒短片" width="960"></a>
+  <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4?cut=2"><img src="docs/assets/cover.jpg" alt="InkyPaw 的圓眼黑貓 Lumi，點一下播放 28 秒短片" width="960"></a>
 </p>
 
 <p align="center">
-  <a href="https://inkypaw.ragcodes.com/?lang=zh-TW"><strong>線上逗貓</strong></a> · <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4">觀看 22 秒短片</a> · <a href="https://inkypaw.ragcodes.com/?lang=zh-TW#setup">安裝指南</a> · <a href="https://inkypaw.ragcodes.com/?lang=zh-TW#coffee">請喝咖啡</a>
+  <a href="https://inkypaw.ragcodes.com/?lang=zh-TW"><strong>線上逗貓</strong></a> · <a href="https://inkypaw.ragcodes.com/media/InkyPaw-Lumi-1.1.mp4?cut=2">觀看 28 秒短片</a> · <a href="https://inkypaw.ragcodes.com/?lang=zh-TW#setup">安裝指南</a> · <a href="https://inkypaw.ragcodes.com/?lang=zh-TW#coffee">請喝咖啡</a>
 </p>
 
 ## 下載 InkyPaw 1.1.0
