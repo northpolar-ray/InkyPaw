@@ -1,0 +1,16 @@
+.DS_Store
+Thumbs.db
+**/build/
+**/bin/
+**/obj/
+**/.vs/
+.vscode/
+*.user
+*.pdb
+*.app
+*.dmg
+*.zip
+*.exe
+.env*
+node_modules/
+InkyPaw-smoke.txt

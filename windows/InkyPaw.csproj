@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWindowsForms>true</UseWindowsForms>
+    <OutputType>WinExe</OutputType>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>InkyPaw</AssemblyName>
+    <RootNamespace>InkyPaw</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>InkyPaw contributors</Authors>
+    <Company>InkyPaw</Company>
+    <ApplicationIcon>../shared/icon.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en;zh-Hans</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/windows</PathMap>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NLayer" Version="1.16.0" />
+    <EmbeddedResource Include="../shared/audio/*.mp3" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../shared/icon.ico" LogicalName="icon.ico" />
+    <None Include="../LICENSE" Link="licenses/InkyPaw-MIT.txt" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="licenses/*.txt" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="../shared/CREDITS.md" Link="licenses/CREDITS.md" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <Target Name="RuntimeNotices" AfterTargets="Publish" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <CorePack Include="@(ResolvedRuntimePack)" Condition="'%(FrameworkName)' == 'Microsoft.NETCore.App'" />
+      <DesktopPack Include="@(ResolvedRuntimePack)" Condition="'%(FrameworkName)' == 'Microsoft.WindowsDesktop.App'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(CorePack->'%(PackageDirectory)/LICENSE.TXT')" DestinationFiles="$(PublishDir)/licenses/NET-MIT.txt" />
+    <Copy SourceFiles="@(CorePack->'%(PackageDirectory)/THIRD-PARTY-NOTICES.TXT')" DestinationFiles="$(PublishDir)/licenses/NET-Third-Party.txt" />
+    <Copy SourceFiles="@(DesktopPack->'%(PackageDirectory)/LICENSE')" DestinationFiles="$(PublishDir)/licenses/WindowsDesktop-MIT.txt" />
+  </Target>
+</Project>
